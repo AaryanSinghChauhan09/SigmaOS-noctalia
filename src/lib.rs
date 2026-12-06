@@ -6,8 +6,8 @@
 //! component isolation, stable API, deterministic tests.
 #![forbid(unsafe_code)]
 
-use std::fmt;
 use std::collections::BTreeMap;
+use std::fmt;
 
 /// Errors for `DesktopError` operations. Fail-fast: invalid input is rejected.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,7 +28,10 @@ impl fmt::Display for DesktopError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::BadMonitor(x) => write!(f, "monitor spec must be `name,wxh@r,x,y,scale`: {x}"),
-            Self::BadBind(x) => write!(f, "keybind requires non-empty mods, key, dispatcher, and arg: {x}"),
+            Self::BadBind(x) => write!(
+                f,
+                "keybind requires non-empty mods, key, dispatcher, and arg: {x}"
+            ),
             Self::DuplicateBind(x) => write!(f, "identical keybind already configured: {x}"),
             Self::EmptyExec => write!(f, "exec-once command must not be empty"),
             Self::EmptyGeneral => write!(f, "general key must not be empty"),
@@ -62,11 +65,15 @@ pub struct DesktopConfig {
 
 impl DesktopConfig {
     /// Empty configuration.
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Set a `[general]`-style option (`key = value`).
     pub fn general(&mut self, key: &str, value: impl Into<String>) -> Result<(), DesktopError> {
-        if key.trim().is_empty() { return Err(DesktopError::EmptyGeneral); }
+        if key.trim().is_empty() {
+            return Err(DesktopError::EmptyGeneral);
+        }
         self.general.insert(key.to_string(), value.into());
         Ok(())
     }
@@ -74,24 +81,33 @@ impl DesktopConfig {
     /// Add a monitor line; must contain `,WxH@R` resolution and position.
     pub fn monitor(&mut self, spec: impl Into<String>) -> Result<(), DesktopError> {
         let spec = spec.into();
-        let ok = spec.split(',').count() >= 4
-            && spec.split(',').nth(1).map_or(false, |m| {
-                let m = m.trim();
-                (m.contains('x') && m.contains('@'))
-                    || matches!(m, "preferred" | "highres" | "highrr")
-            });
-        if !ok { return Err(DesktopError::BadMonitor(spec)); }
+        let parts: Vec<&str> = spec.split(',').map(str::trim).collect();
+        let mode_ok = |m: &str| {
+            (m.contains('x') && m.contains('@'))
+                || matches!(m, "preferred" | "highres" | "highrr" | "disabled")
+        };
+        // `name,disabled` is valid with just two fields; other modes need
+        // the full `name,mode,x,y,scale` form.
+        let ok =
+            parts.len() >= 2 && mode_ok(parts[1]) && (parts[1] == "disabled" || parts.len() >= 4);
+        if !ok {
+            return Err(DesktopError::BadMonitor(spec));
+        }
         self.monitors.push(spec);
         Ok(())
     }
 
     /// Add a keybind; all four fields must be non-empty, no exact duplicates.
     pub fn bind(&mut self, b: Keybind) -> Result<(), DesktopError> {
-        if b.mods.trim().is_empty() || b.key.trim().is_empty()
-            || b.dispatcher.trim().is_empty() || b.arg.trim().is_empty()
+        if b.mods.trim().is_empty()
+            || b.key.trim().is_empty()
+            || b.dispatcher.trim().is_empty()
+            || b.arg.trim().is_empty()
         {
             return Err(DesktopError::BadBind(format!(
-                "{},{},{},{}", b.mods, b.key, b.dispatcher, b.arg)));
+                "{},{},{},{}",
+                b.mods, b.key, b.dispatcher, b.arg
+            )));
         }
         if self.binds.contains(&b) {
             return Err(DesktopError::DuplicateBind(format!("{}+{}", b.mods, b.key)));
@@ -101,9 +117,13 @@ impl DesktopConfig {
     }
 
     /// Convenience keybind constructor.
-    pub fn keybind(&mut self, mods: &str, key: &str, dispatcher: &str, arg: &str)
-        -> Result<(), DesktopError>
-    {
+    pub fn keybind(
+        &mut self,
+        mods: &str,
+        key: &str,
+        dispatcher: &str,
+        arg: &str,
+    ) -> Result<(), DesktopError> {
         self.bind(Keybind {
             mods: mods.to_string(),
             key: key.to_string(),
@@ -115,9 +135,62 @@ impl DesktopConfig {
     /// Add an `exec-once` startup command.
     pub fn exec_once(&mut self, cmd: impl Into<String>) -> Result<(), DesktopError> {
         let cmd = cmd.into();
-        if cmd.trim().is_empty() { return Err(DesktopError::EmptyExec); }
+        if cmd.trim().is_empty() {
+            return Err(DesktopError::EmptyExec);
+        }
         self.exec_once.push(cmd);
         Ok(())
+    }
+
+    /// Parse config text in the same `key = value` style [`render`](Self::render)
+    /// produces (and the common `monitor=`/`bind=`/`exec-once` forms).
+    /// `#` comments and blank lines are ignored. Unknown `key = value`
+    /// lines go to `general`.
+    pub fn parse(text: &str) -> Result<Self, DesktopError> {
+        let mut c = Self::new();
+        for raw in text.lines() {
+            let line = raw.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            if let Some(v) = line.strip_prefix("monitor=") {
+                c.monitor(v.trim())?;
+            } else if let Some(v) = line.strip_prefix("bind=") {
+                let parts: Vec<&str> = v.split(',').map(str::trim).collect();
+                if parts.len() != 4 {
+                    return Err(DesktopError::BadBind(line.to_string()));
+                }
+                c.keybind(parts[0], parts[1], parts[2], parts[3])?;
+            } else if line == "exec-once"
+                || line.starts_with("exec-once ")
+                || line.starts_with("exec-once=")
+            {
+                let v = line["exec-once".len()..]
+                    .trim_start_matches(['=', ' '])
+                    .trim();
+                c.exec_once(v)?;
+            } else if let Some((k, v)) = line.split_once('=') {
+                c.general(k.trim(), v.trim())?;
+            } else {
+                c.general(line, "")?;
+            }
+        }
+        Ok(c)
+    }
+
+    /// Number of configured keybinds.
+    pub fn bind_count(&self) -> usize {
+        self.binds.len()
+    }
+
+    /// Number of configured monitors.
+    pub fn monitor_count(&self) -> usize {
+        self.monitors.len()
+    }
+
+    /// Number of exec-once commands.
+    pub fn exec_count(&self) -> usize {
+        self.exec_once.len()
     }
 
     /// Render deterministic config text (SigmaOS/Hyprland `key = value` style).
@@ -130,8 +203,10 @@ impl DesktopConfig {
             out.push_str(&format!("monitor={m}\n"));
         }
         for b in &self.binds {
-            out.push_str(&format!("bind={}, {}, {}, {}\n",
-                b.mods, b.key, b.dispatcher, b.arg));
+            out.push_str(&format!(
+                "bind={}, {}, {}, {}\n",
+                b.mods, b.key, b.dispatcher, b.arg
+            ));
         }
         for c in &self.exec_once {
             out.push_str(&format!("exec-once = {c}\n"));
@@ -168,14 +243,20 @@ mod tests {
     #[test]
     fn bad_monitor_fails() {
         let mut c = DesktopConfig::new();
-        assert!(matches!(c.monitor("DP-1"), Err(DesktopError::BadMonitor(_))));
+        assert!(matches!(
+            c.monitor("DP-1"),
+            Err(DesktopError::BadMonitor(_))
+        ));
         assert!(matches!(c.monitor("DP-1,1920x1080@60,0x0,1"), Ok(())));
     }
 
     #[test]
     fn empty_bind_field_fails() {
         let mut c = DesktopConfig::new();
-        assert!(matches!(c.keybind("SUPER", "", "exec", "x"), Err(DesktopError::BadBind(_))));
+        assert!(matches!(
+            c.keybind("SUPER", "", "exec", "x"),
+            Err(DesktopError::BadBind(_))
+        ));
     }
 
     #[test]
@@ -185,7 +266,8 @@ mod tests {
         c.keybind("SUPER", "Q", "killactive", "force").unwrap();
         assert!(matches!(
             c.keybind("SUPER", "Q", "killactive", "force"),
-            Err(DesktopError::DuplicateBind(_))));
+            Err(DesktopError::DuplicateBind(_))
+        ));
     }
 
     #[test]
@@ -194,6 +276,34 @@ mod tests {
         assert!(matches!(c.exec_once("  "), Err(DesktopError::EmptyExec)));
     }
 
+    #[test]
+    fn parse_round_trips_render() {
+        let text = build().unwrap().render();
+        let parsed = DesktopConfig::parse(&text).unwrap();
+        assert_eq!(parsed.render(), text);
+        assert_eq!(parsed.bind_count(), 2);
+        assert_eq!(parsed.monitor_count(), 2);
+        assert_eq!(parsed.exec_count(), 2);
+    }
+
+    #[test]
+    fn parse_ignores_comments_and_accepts_compact_binds() {
+        let c = DesktopConfig::parse(
+            "# comment\n\nmonitor=DP-1,preferred,auto,1\nbind=SUPER,Q,killactive,force\nexec-once=waybar\n",
+        )
+        .unwrap();
+        assert_eq!(c.monitor_count(), 1);
+        assert_eq!(c.bind_count(), 1);
+        assert_eq!(c.exec_count(), 1);
+    }
+
+    #[test]
+    fn parse_bad_bind_fails() {
+        assert!(matches!(
+            DesktopConfig::parse("bind=SUPER,Q,killactive\n"),
+            Err(DesktopError::BadBind(_))
+        ));
+    }
 }
 
 /// Backwards-compatible component handle (kept for existing callers/tests).
@@ -205,6 +315,13 @@ pub struct Component {
 impl Component {
     /// Create the component handle.
     pub fn new() -> Self {
-        Self { name: "SigmaOS Component" }
+        Self {
+            name: "SigmaOS Component",
+        }
+    }
+
+    /// Component name.
+    pub fn name(&self) -> &'static str {
+        self.name
     }
 }
