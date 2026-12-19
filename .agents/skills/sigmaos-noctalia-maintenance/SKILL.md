@@ -1,6 +1,6 @@
 ---
 name: sigmaos-noctalia-maintenance
-description: Maintain SigmaOS-noctalia (system): SigmaOS SigmaOS-noctalia component
+description: "Maintain SigmaOS-noctalia (system): SigmaOS SigmaOS-noctalia component"
 ---
 
 # SigmaOS-noctalia Maintenance & Parity Skill
