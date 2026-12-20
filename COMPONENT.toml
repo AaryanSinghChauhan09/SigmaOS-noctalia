@@ -3,7 +3,7 @@ name = "SigmaOS-noctalia"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "SigmaOS SigmaOS-noctalia component"
+description = "SigmaOS-noctalia — SigmaOS/Hyprland-style desktop config tool"
 upstream = []
 
 [contract]
