@@ -1,6 +1,6 @@
 # SigmaOS-noctalia
 
-SigmaOS SigmaOS-noctalia component
+SigmaOS-noctalia — SigmaOS/Hyprland-style desktop config tool.
 
 ## Overview
 
