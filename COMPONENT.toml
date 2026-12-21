@@ -7,7 +7,7 @@ description = "SigmaOS-noctalia — SigmaOS/Hyprland-style desktop config tool"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-noctalia"]
 depends_on = []
 
 [maturity]
