@@ -4,7 +4,7 @@ SigmaOS-noctalia — SigmaOS/Hyprland-style desktop config tool
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-noctalia`
 - **Maturity:** Implemented
 - **Language:** rust
 
