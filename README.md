@@ -1,6 +1,6 @@
 # SigmaOS-noctalia
 
-- **Description:** SigmaOS-noctalia — SigmaOS/Hyprland-style desktop config tool
+- **Description:** SigmaOS/Hyprland-style desktop config tool
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~427 non-empty LOC
 - **Tests:** `tests/` present

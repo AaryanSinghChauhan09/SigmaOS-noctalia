@@ -3,7 +3,7 @@ name = "SigmaOS-noctalia"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "SigmaOS-noctalia — SigmaOS/Hyprland-style desktop config tool"
+description = "SigmaOS/Hyprland-style desktop config tool"
 license = "GPL-3.0-or-later"
 upstream = []
 
