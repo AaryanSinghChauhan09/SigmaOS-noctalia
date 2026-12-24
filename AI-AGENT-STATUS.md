@@ -7,12 +7,12 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-noctalia
-- **Description:** SigmaOS/Hyprland-style desktop config tool
+- **Description:** Hyprland-style desktop config tool
 - **Implementation:** Rust — 3 source file(s), ~437 LOC + 1 shell script(s), ~78 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** docs: strip name-prefix from component description (2026-12-23)
-- **Working tree:** clean
+- **Last commit:** skills: add 10-distro parity benchmarks (2026-12-24)
+- **Working tree:** 5 uncommitted change(s)
 
 ## Connection status
 
