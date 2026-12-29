@@ -215,6 +215,26 @@ impl DesktopConfig {
     }
 }
 
+/// Backwards-compatible component handle (kept for existing callers/tests).
+#[derive(Debug, Default)]
+pub struct Component {
+    name: &'static str,
+}
+
+impl Component {
+    /// Create the component handle.
+    pub fn new() -> Self {
+        Self {
+            name: "SigmaOS Component",
+        }
+    }
+
+    /// Component name.
+    pub fn name(&self) -> &'static str {
+        self.name
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -303,25 +323,5 @@ mod tests {
             DesktopConfig::parse("bind=SUPER,Q,killactive\n"),
             Err(DesktopError::BadBind(_))
         ));
-    }
-}
-
-/// Backwards-compatible component handle (kept for existing callers/tests).
-#[derive(Debug, Default)]
-pub struct Component {
-    name: &'static str,
-}
-
-impl Component {
-    /// Create the component handle.
-    pub fn new() -> Self {
-        Self {
-            name: "SigmaOS Component",
-        }
-    }
-
-    /// Component name.
-    pub fn name(&self) -> &'static str {
-        self.name
     }
 }
