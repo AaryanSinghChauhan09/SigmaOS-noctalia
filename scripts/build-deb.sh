@@ -89,7 +89,7 @@ Section: utils
 Priority: optional
 Depends: libc6
 Description: SigmaOS/Hyprland-style desktop config tool
- SigmaOS/Hyprland-style desktop config tool
+ SigmaOS component: SigmaOS/Hyprland-style desktop config tool
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
