@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! SigmaOS-noctalia — SigmaOS/Hyprland-style desktop config tool.
 //!
 //! Commands:
