@@ -1,6 +1,7 @@
 ## SigmaOS-noctalia
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-noctalia — Development Plan
 - [noctalia_Wiki](noctalia_Wiki.md) — SigmaOS-noctalia Component Wiki
 
 ## Fleet
